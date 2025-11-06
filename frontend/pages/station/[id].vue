@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-gray-50 py-8">
     <div class="max-w-7xl mx-auto px-4">
-      <!-- BACK BUTTON -->
+      <!-- Back button -->
       <NuxtLink to="/" class="inline-flex items-center text-blue-600 hover:text-blue-800 mb-6">
         ← Torna alla lista
       </NuxtLink>
@@ -15,37 +15,43 @@
       </div>
 
       <div v-else-if="station">
-        <!-- HEADER con nome dlla stazione-->
-        <div class="mb-6">
-         <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ station.name }}</h1>
-         <p class="text-gray-600">{{ station.site }}</p>
-         <p class="text-sm text-gray-500">{{ station.address }}</p>
-      </div>
+        <!-- Header -->
+        <div class="mb-8">
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ station.name }}</h1>
+          <p class="text-gray-600">{{ station.site }}</p>
+          <p class="text-sm text-gray-500">{{ station.address }}</p>
+        </div>
         
-        <!-- METRICHE DETTAGLIO -->
-        <div v-for="(metric, metricName) in station.metrics" :key="metricName" class="mt-8">
+        <!-- Metriche - Solo PM10, PM2.5, NO2 -->
+        <div v-for="metric in pollutantMetrics" :key="metric.name" class="mt-8">
           <h2 class="text-2xl font-semibold text-gray-800 mb-4">
-            {{ metric.name }} ({{ metric.unit }})
+            {{ metric.name }} <span class="text-lg text-gray-600">({{ metric.unit_of_measurement }})</span>
           </h2>
 
-          <!-- MEDIE -->
+          <!-- Medie ponderate -->
           <div v-if="metric.weighted_averages" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <p class="text-sm text-blue-600 font-medium">Media Ponderata Min (7 giorni)</p>
-              <p class="text-2xl font-bold text-blue-900">{{ metric.weighted_averages.weighted_min }}</p>
+              <p class="text-2xl font-bold text-blue-900">
+                {{ metric.weighted_averages.weighted_min?.toFixed(2) || 'N/A' }}
+              </p>
             </div>
             <div class="bg-green-50 border border-green-200 rounded-lg p-4">
               <p class="text-sm text-green-600 font-medium">Media Ponderata Average (7 giorni)</p>
-              <p class="text-2xl font-bold text-green-900">{{ metric.weighted_averages.weighted_average }}</p>
+              <p class="text-2xl font-bold text-green-900">
+                {{ metric.weighted_averages.weighted_average?.toFixed(2) || 'N/A' }}
+              </p>
             </div>
             <div class="bg-orange-50 border border-orange-200 rounded-lg p-4">
               <p class="text-sm text-orange-600 font-medium">Media Ponderata Max (7 giorni)</p>
-              <p class="text-2xl font-bold text-orange-900">{{ metric.weighted_averages.weighted_max }}</p>
+              <p class="text-2xl font-bold text-orange-900">
+                {{ metric.weighted_averages.weighted_max?.toFixed(2) || 'N/A' }}
+              </p>
             </div>
           </div>
 
-          <!-- TABELLA CON STORICO ULTIMI 10 GG -->
-          <div class="bg-white rounded-lg shadow overflow-hidden">
+          <!-- Tabella ultimi 10 giorni -->
+          <div class="bg-white rounded-lg shadow overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-100">
                 <tr>
@@ -57,11 +63,11 @@
                 </tr>
               </thead>
               <tbody class="bg-white divide-y divide-gray-200">
-                <tr v-for="day in metric.daily" :key="day.date" class="hover:bg-gray-50">
+                <tr v-for="day in metric.data_points" :key="day.date" class="hover:bg-gray-50">
                   <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ day.date }}</td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ day.min }}</td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ day.average }}</td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ day.max }}</td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ day.min.toFixed(2) }}</td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ day.average.toFixed(2) }}</td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ day.max.toFixed(2) }}</td>
                   <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ day.sample_size }}</td>
                 </tr>
               </tbody>
@@ -81,4 +87,9 @@ const { data: station, pending, error } = await useAsyncData(
   `station-${route.params.id}`,
   () => getStation(route.params.id)
 )
+
+// Mostra TUTTE le metriche (inquinanti + meteo)
+const pollutantMetrics = computed(() => {
+  return station.value?.metrics || []
+})
 </script>

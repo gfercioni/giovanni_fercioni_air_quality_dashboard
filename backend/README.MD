@@ -7,6 +7,12 @@ Server Flask che funge da proxy per l'API ZeroC e calcola le medie ponderate del
 - **Python**: 3.13 (o 3.10+)
 - **pip**: gestore pacchetti Python
 
+## Dipendenze
+
+- Flask 3.0.0 - Web framework
+- Flask-CORS 4.0.0 - Gestione CORS
+- requests 2.31.0 - HTTP client per chiamate API
+
 ## Installazione
 ```bash
 # Dalla cartella backend/
@@ -43,12 +49,9 @@ Nessuna variabile d'ambiente richiesta. Il server usa configurazione predefinita
 ## Endpoint disponibili
 
 - `GET /api/stations` - Lista di tutte le stazioni
-- `GET /api/stations/:id` - Dettaglio stazione con metriche e medie ponderate
+- `GET /api/stations/:id` - Dettaglio stazione con le metriche
 
 ## Note implementative
-
-### Assunzioni
-L'endpoint `/v1/stations/:id` dell'API upstream non è attualmente disponibile. Per dimostrare la logica di calcolo delle medie ponderate, il backend genera **dati mock realistici** quando viene richiesto il dettaglio di una stazione.
 
 ### Calcolo media ponderata
 La media ponderata viene calcolata sugli ultimi 7 giorni disponibili (su 10 totali), escludendo i giorni con `sample_size = 0`:
@@ -75,9 +78,16 @@ Il server aggiunge il campo `weighted_averages` a ogni metrica:
   }
 }
 ```
+## Gestione Edge Cases e dati mancanti
 
-## Dipendenze
+### Giorni con sample_size = 0
+Esclusi automaticamente dal calcolo della media ponderata.
 
-- Flask 3.0.0 - Web framework
-- Flask-CORS 4.0.0 - Gestione CORS
-- requests 2.31.0 - HTTP client per chiamate API
+### Giorni con valori mancanti (null/None)
+Esclusi dal calcolo. Se tutti i giorni sono invalidi, viene restituito `null`.
+
+### Meno di 7 giorni disponibili
+Il calcolo usa tutti i giorni disponibili (fino a un massimo di 7). Se ci sono solo 3-4 giorni validi, la media viene calcolata su quelli.
+
+### Nessun giorno valido
+Se non ci sono giorni con `sample_size > 0`, `weighted_averages` sarà `null` per quella metrica.

@@ -9,23 +9,34 @@ BASE_URL = "https://api.zeroc.green/v1"
 
 def calculate_weighted_average(data_points, metric_key):
     """Calcola la media ponderata degli ultimi 7 giorni (esclusi sample_size=0)"""
-    # FILTRO DEI GGs
-    last_7_days = data_points[-7:]
     
+    # CASO CON MENO DI 10 GG
+    available_days = len(data_points)
+    days_to_use = min(7, available_days)
     
+    last_days = data_points[-days_to_use:] if available_days > 0 else []
+    
+    # CICLO DEI GG con Valore valido
     valid_days = [
-        day for day in last_7_days 
-        if day.get('sample_size', 0) > 0 and day.get(metric_key) is not None
+        day for day in last_days 
+        if day.get('sample_size', 0) > 0 
+        and day.get(metric_key) is not None
+        and isinstance(day.get(metric_key), (int, float))
     ]
     
+    # IN CASO no GG validi
     if not valid_days:
         return None
     
-    # Calcolo SOMMA PONDERATA
+    # SOMMA PONDERATA
     weighted_sum = sum(day[metric_key] * day['sample_size'] for day in valid_days)
     total_samples = sum(day['sample_size'] for day in valid_days)
     
-    return round(weighted_sum / total_samples, 2) if total_samples > 0 else None
+    # check della divisione per ZERO
+    if total_samples == 0:
+        return None
+    
+    return round(weighted_sum / total_samples, 2)
 
 @app.route('/api/stations', methods=['GET'])
 def get_stations():
