@@ -1,16 +1,17 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
 import requests
-from datetime import datetime, timedelta
 
 app = Flask(__name__)
 CORS(app)
 
 BASE_URL = "https://api.zeroc.green/v1"
 
-def calculate_weighted_average(daily_data, metric_key):
+def calculate_weighted_average(data_points, metric_key):
     """Calcola la media ponderata degli ultimi 7 giorni (esclusi sample_size=0)"""
-    last_7_days = daily_data[-7:]
+    # FILTRO DEI GGs
+    last_7_days = data_points[-7:]
+    
     
     valid_days = [
         day for day in last_7_days 
@@ -20,46 +21,11 @@ def calculate_weighted_average(daily_data, metric_key):
     if not valid_days:
         return None
     
+    # Calcolo SOMMA PONDERATA
     weighted_sum = sum(day[metric_key] * day['sample_size'] for day in valid_days)
     total_samples = sum(day['sample_size'] for day in valid_days)
     
     return round(weighted_sum / total_samples, 2) if total_samples > 0 else None
-
-def generate_mock_data(station_id):
-    """Genera dati mock se l'API non restituisce il dettaglio"""
-    today = datetime.now().date()
-    daily_data = []
-    
-    for i in range(10):
-        date = today - timedelta(days=9-i)
-        daily_data.append({
-            "date": date.isoformat(),
-            "min": round(10 + i * 2.5, 2),
-            "average": round(25 + i * 3, 2),
-            "max": round(45 + i * 4, 2),
-            "sample_size": 100 + i * 10
-        })
-    
-    return {
-        "id": station_id,
-        "metrics": {
-            "pm25": {
-                "name": "PM2.5",
-                "unit": "µg/m³",
-                "daily": daily_data
-            },
-            "pm10": {
-                "name": "PM10",
-                "unit": "µg/m³",
-                "daily": daily_data
-            },
-            "no2": {
-                "name": "NO2",
-                "unit": "µg/m³",
-                "daily": daily_data
-            }
-        }
-    }
 
 @app.route('/api/stations', methods=['GET'])
 def get_stations():
@@ -79,34 +45,31 @@ def get_stations():
 def get_station_detail(station_id):
     """Forward del dettaglio stazione + calcolo medie ponderate"""
     try:
-        # Prova prima con l'API reale
+        # SENZA slash!
         response = requests.get(
-            f"{BASE_URL}/stations/{station_id}/",
+            f"{BASE_URL}/stations/{station_id}",
             timeout=10,
             allow_redirects=True
         )
+        response.raise_for_status()
         
-        if response.status_code == 404:
-            # Se non esiste, usa dati mock
-            print(f"API endpoint non disponibile, uso dati mock per {station_id}")
-            data = generate_mock_data(station_id)
-        else:
-            response.raise_for_status()
-            data = response.json()
+        data = response.json()
         
-        # Calcola media ponderata per ogni metrica
-        if 'metrics' in data:
-            for metric_name, metric_data in data['metrics'].items():
-                if 'daily' in metric_data and isinstance(metric_data['daily'], list):
-                    daily_data = metric_data['daily']
+        # CalcolaCICLO PER CALCORALE LA MDIA PONDERATA 
+        if 'metrics' in data and isinstance(data['metrics'], list):
+            for metric in data['metrics']:
+                if 'data_points' in metric and isinstance(metric['data_points'], list):
+                    data_points = metric['data_points']
                     
+                    # CALCOLO MIN MAX E MEDIA
                     weighted_avgs = {}
                     for key in ['min', 'average', 'max']:
                         weighted_avgs[f'weighted_{key}'] = calculate_weighted_average(
-                            daily_data, key
+                            data_points, key
                         )
                     
-                    data['metrics'][metric_name]['weighted_averages'] = weighted_avgs
+                    # AGGIUNGI MEDIE PESATE
+                    metric['weighted_averages'] = weighted_avgs
         
         return jsonify(data), 200
         
