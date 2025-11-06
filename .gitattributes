@@ -1,0 +1,21 @@
+# Auto detect text files and normalize line endings to LF
+* text=auto
+
+# Explicitly declare text files
+*.py text
+*.js text
+*.ts text
+*.vue text
+*.json text
+*.md text
+*.txt text
+*.yml text
+*.yaml text
+
+# Denote all files that should not be modified
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
