@@ -53,6 +53,30 @@ Nessuna variabile d'ambiente richiesta. Il server usa configurazione predefinita
 
 ## Note implementative
 
+## Test API con curl
+
+Una volta avviato il server Flask, puoi testare gli endpoint con questi comandi:
+
+### Lista stazioni
+```bash
+curl http://localhost:5000/api/stations
+```
+
+### Dettaglio stazione specifica
+```bash
+curl http://localhost:5000/api/stations/a6b0cd01-a76a-42bf-888d-7244cf1ab365
+```
+
+### Formattare il JSON in modo leggibile
+```bash
+curl http://localhost:5000/api/stations | python -m json.tool
+```
+
+Questi comandi verificano che:
+- Il backend Flask risponde correttamente
+- I dati vengono recuperati (mock)
+- Le medie ponderate sono calcolate e aggiunte nel campo `weighted_averages`
+
 ### Calcolo media ponderata
 La media ponderata viene calcolata sugli ultimi 7 giorni disponibili (su 10 totali), escludendo i giorni con `sample_size = 0`:
 ```
